@@ -2,6 +2,7 @@ import { del, get, list, put } from '@vercel/blob';
 
 const PREFIX = 'fii-track/cotacoes/';
 const MAX_DATES = 5;
+const CURRENT_QUOTES_PATH = 'fii-track/cache/cotacoes-atuais.json';
 
 function blobPath(date) {
   return `${PREFIX}${date}.json`;
@@ -45,6 +46,27 @@ export async function readHistory() {
   }
 
   return history;
+}
+
+export async function readCurrentQuoteCache() {
+  const result = await get(CURRENT_QUOTES_PATH, { access: 'private', useCache: false });
+  if (!result || result.statusCode !== 200 || !result.stream) return null;
+
+  try {
+    return JSON.parse(await new Response(result.stream).text());
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCurrentQuoteCache(cache) {
+  await put(CURRENT_QUOTES_PATH, JSON.stringify(cache), {
+    access: 'private',
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: 'application/json; charset=utf-8',
+    cacheControlMaxAge: 60,
+  });
 }
 
 export async function saveDays(payload) {

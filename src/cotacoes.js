@@ -1,4 +1,5 @@
 import { readDay, readHistory, saveDays } from './storage.js';
+import { applyCurrentQuotes } from './current_quotes.js';
 import {
   errorResponse,
   hasValidToken,
@@ -25,7 +26,8 @@ export async function GET(request) {
       return jsonResponse(request, 200, { [date]: rows });
     }
 
-    return jsonResponse(request, 200, await readHistory());
+    const history = await readHistory();
+    return jsonResponse(request, 200, await applyCurrentQuotes(history));
   } catch (error) {
     return errorResponse(request, error);
   }

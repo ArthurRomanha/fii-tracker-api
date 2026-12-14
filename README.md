@@ -7,6 +7,7 @@ API para receber cotações diárias, guardar no Vercel Blob privado e servir at
 1. No projeto da Vercel, crie e conecte um **Private Blob Store**.
 2. Em **Settings → Environment Variables**, configure `API_TOKEN` com um segredo longo. Use o mesmo valor na propriedade `API_TOKEN` do Apps Script.
 3. Confira se a integração do Blob está conectada ao projeto e disponibilizou as credenciais necessárias para `@vercel/blob`.
+4. Crie uma chave gratuita na [Cotações Hoje API](https://api.cotacoeshoje.com/api-docs) e configure `COTACOES_HOJE_API_KEY` nas variáveis de ambiente da Vercel. A chave fica somente no servidor.
 
 ## Publicar
 
@@ -30,7 +31,7 @@ npm run deploy
 ## Rotas
 
 - `GET /api/health` — verifica se a API está ativa.
-- `GET /api/cotacoes` — retorna o histórico em ordem de data.
+- `GET /api/cotacoes` — retorna o histórico em ordem de data e atualiza `PrecoAtual` no último dia com cotações externas quando `COTACOES_HOJE_API_KEY` estiver configurada.
 - `GET /api/cotacoes?date=2026-12-08` — retorna um dia específico.
 - `POST /api/cotacoes` — recebe JSON e exige `Authorization: Bearer <API_TOKEN>`.
 
@@ -52,5 +53,9 @@ Corpo esperado:
 ```
 
 Cada data é salva como um objeto privado separado no Blob. Um novo POST da mesma data substitui aquele dia. Após salvar, a API apaga as datas mais antigas e mantém no máximo cinco.
+
+As cotações atuais vêm do endpoint gratuito `/v1/quote/{ticker}` da Cotações Hoje. O plano gratuito suporta um ticker por chamada e anuncia até 5.000 chamadas mensais. A API consulta cada ticker uma vez e guarda os resultados em um Blob privado por 20 minutos; acessos ao app durante esse período reutilizam o cache. O provedor informa que as cotações podem ter atraso de até 15 minutos. Se a chave não estiver configurada ou o provedor falhar para um ticker, o preço já salvo no histórico continua sendo usado.
+
+Depois de adicionar ou alterar uma variável de ambiente, faça um novo deploy na Vercel para ela entrar em vigor.
 
 No Apps Script, configure `URL_API` como `https://SEU-PROJETO.vercel.app/api/cotacoes`. O Apps Script roda nos servidores do Google; por isso, precisa usar a URL pública do deploy, não `localhost`.
