@@ -87,10 +87,11 @@ export function validatePayload(payload) {
       const minimum = row.Minima;
       const maximum = row.Maxima;
       const currentPrice = row.PrecoAtual;
-      if (!ticker || !Number.isFinite(minimum) || !Number.isFinite(maximum) || !Number.isFinite(currentPrice)) {
-        throw new HttpError(400, `Cotação ${index + 1} de ${date} requer Ticker, Minima, Maxima e PrecoAtual válidos.`);
+      if (!ticker || !Number.isFinite(minimum) || !Number.isFinite(maximum)) {
+        throw new HttpError(400, `Cotação ${index + 1} de ${date} requer Ticker, Minima e Maxima válidos.`);
       }
-      if (minimum <= 0 || maximum < minimum || currentPrice <= 0) {
+      if (minimum <= 0 || maximum < minimum ||
+          (currentPrice !== undefined && (!Number.isFinite(currentPrice) || currentPrice <= 0))) {
         throw new HttpError(400, `Valores de preço inválidos para ${ticker} em ${date}.`);
       }
       if (seenTickers.has(ticker)) {
@@ -98,7 +99,9 @@ export function validatePayload(payload) {
       }
       seenTickers.add(ticker);
 
-      return { Ticker: ticker, Minima: minimum, Maxima: maximum, PrecoAtual: currentPrice };
+      const normalizedRow = { Ticker: ticker, Minima: minimum, Maxima: maximum };
+      if (currentPrice !== undefined) normalizedRow.PrecoAtual = currentPrice;
+      return normalizedRow;
     });
   }
 

@@ -91,8 +91,19 @@ export async function applyCurrentQuotes(history) {
 
   const updatedLatestRows = rows.map((row) => {
     const current = quotes[row.Ticker]?.price;
-    return Number.isFinite(current) && current > 0
-      ? { ...row, PrecoAtual: current }
+    if (Number.isFinite(current) && current > 0) {
+      return { ...row, PrecoAtual: current };
+    }
+
+    // Se a fonte externa falhar, conserva o último preço conhecido para o app.
+    if (Number.isFinite(row.PrecoAtual) && row.PrecoAtual > 0) return row;
+    const previousPrice = dates
+      .slice(0, -1)
+      .reverse()
+      .map((date) => history[date].find((previous) => previous.Ticker === row.Ticker)?.PrecoAtual)
+      .find((price) => Number.isFinite(price) && price > 0);
+    return Number.isFinite(previousPrice)
+      ? { ...row, PrecoAtual: previousPrice }
       : row;
   });
 

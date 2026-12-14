@@ -33,7 +33,7 @@ npm run deploy
 - `GET /api/health` — verifica se a API está ativa.
 - `GET /api/cotacoes` — retorna o histórico em ordem de data e atualiza `PrecoAtual` no último dia com cotações externas quando `COTACOES_HOJE_API_KEY` estiver configurada.
 - `GET /api/cotacoes?date=2026-12-08` — retorna um dia específico.
-- `POST /api/cotacoes` — recebe JSON e exige `Authorization: Bearer <API_TOKEN>`.
+- `POST /api/cotacoes` — recebe JSON diário com `Ticker`, `Minima` e `Maxima`; `PrecoAtual` é opcional. Exige `Authorization: Bearer <API_TOKEN>`.
 
 Configure `API_TOKEN` nas variáveis de ambiente do projeto Vercel antes de publicar. Não coloque o token no código nem envie o arquivo `.env.local` ao Git.
 
@@ -45,8 +45,7 @@ Corpo esperado:
     {
       "Ticker": "HGRU11",
       "Minima": 112.9,
-      "Maxima": 114.26,
-      "PrecoAtual": 114.1
+      "Maxima": 114.26
     }
   ]
 }
@@ -54,7 +53,9 @@ Corpo esperado:
 
 Cada data é salva como um objeto privado separado no Blob. Um novo POST da mesma data substitui aquele dia. Após salvar, a API apaga as datas mais antigas e mantém no máximo cinco.
 
-As cotações atuais vêm do endpoint gratuito `/v1/quote/{ticker}` da Cotações Hoje. O plano gratuito suporta um ticker por chamada e anuncia até 5.000 chamadas mensais. A API consulta cada ticker uma vez e guarda os resultados em um Blob privado por 20 minutos; acessos ao app durante esse período reutilizam o cache. O provedor informa que as cotações podem ter atraso de até 15 minutos. Se a chave não estiver configurada ou o provedor falhar para um ticker, o preço já salvo no histórico continua sendo usado.
+As cotações atuais vêm do endpoint gratuito `/v1/quote/{ticker}` da Cotações Hoje. A API consulta cada ticker uma vez e guarda os resultados em um Blob privado por 20 minutos; acessos ao app durante esse período reutilizam o cache. O provedor informa que as cotações podem ter atraso de até 15 minutos. Se o provedor falhar para um ticker, a API conserva o último preço conhecido.
+
+O Apps Script pode enviar apenas `Ticker`, `Minima` e `Maxima`. O GET continua incluindo `PrecoAtual`, usando a cotação externa ou o último preço conhecido como fallback.
 
 Depois de adicionar ou alterar uma variável de ambiente, faça um novo deploy na Vercel para ela entrar em vigor.
 
